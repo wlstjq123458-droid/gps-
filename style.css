@@ -116,6 +116,7 @@ body.naver-mode {
 
 /* Header Styles */
 .app-header {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -159,67 +160,36 @@ body.naver-mode .logo-icon {
   font-weight: 400;
 }
 
-/* Version Toggle Buttons */
-.version-toggle-container {
-  display: flex;
-  gap: 12px;
-  margin-top: 16px;
-  background: rgba(15, 23, 42, 0.6);
-  padding: 6px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color);
-}
-
-.version-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
+/* How-To-Use Button in Top Left */
+.btn-how-to {
+  position: absolute;
+  left: 0;
+  top: 16px;
+  background: #ffffff;
+  border: 1px solid #000000;
+  color: #000000;
+  padding: 8px 14px;
   font-family: var(--font-main);
-  font-size: 0.9rem;
-  font-weight: 500;
-  padding: 10px 20px;
-  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
-  transition: all var(--transition-normal);
+  gap: 6px;
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+  z-index: 100;
 }
 
-.version-btn i {
+.btn-how-to:hover {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+.btn-how-to i {
   font-size: 0.95rem;
-}
-
-.version-btn.active {
-  background: var(--primary-gradient);
-  color: var(--text-inverse);
-  box-shadow: 0 4px 15px rgba(99, 102, 241, 0.25);
-  font-weight: 600;
-}
-
-body.naver-mode .version-btn.active {
-  box-shadow: 0 4px 15px var(--naver-glow);
-}
-
-.version-btn.premium {
-  position: relative;
-  overflow: hidden;
-}
-
-.version-btn.premium .glow-icon {
-  color: #fbbf24;
-  animation: shine 2s infinite ease-in-out;
-}
-
-.badge-pro {
-  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-  color: #1e1b4b;
-  font-size: 0.7rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  margin-left: 4px;
-  box-shadow: 0 2px 5px rgba(251, 191, 36, 0.3);
 }
 
 /* Main Dashboard Layout */
@@ -826,69 +796,23 @@ body.naver-mode .preset-pill:hover {
   color: var(--text-main);
 }
 
-/* Version Selector Container Styles */
-.version-selector-container {
-  display: flex;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  padding: 4px;
-  gap: 4px;
-  margin-bottom: 16px;
-}
-
-.version-tab-btn {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-main);
-  padding: 10px 6px;
-  border-radius: calc(var(--radius-sm) - 2px);
-  cursor: pointer;
+/* Custom Image Pin overrides */
+.restaurant-pin.image-pin {
+  transform: none !important;
+  border-radius: 50% !important;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border: 2px solid #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  transition: all var(--transition-fast);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
 
-.version-tab-btn:hover {
-  background: rgba(15, 23, 42, 0.04);
-  color: var(--text-main);
-}
-
-.version-tab-btn.active {
-  background: #000000;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
-
-.version-badge-dot {
-  width: 6px;
-  height: 6px;
-  background-color: var(--text-muted);
-  border-radius: 50%;
-  transition: background-color var(--transition-fast);
-}
-
-.version-tab-btn.active .version-badge-dot {
-  background-color: #10b981;
-}
-
-.version-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  font-size: 0.82rem;
-  line-height: 1.2;
-}
-
-.version-label small {
-  font-size: 0.65rem;
-  font-weight: normal;
-  opacity: 0.8;
+.custom-restaurant-marker:hover .restaurant-pin.image-pin {
+  transform: scale(1.15) !important;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
 }
 
 /* List Operations Bar */
@@ -1275,13 +1199,10 @@ body.naver-mode .card-btn.action-primary {
     font-size: 1.8rem;
   }
   
-  .version-toggle-container {
-    flex-direction: column;
-    width: 100%;
-  }
-  
-  .version-btn {
-    justify-content: center;
+  .btn-how-to {
+    position: static;
+    margin-bottom: 8px;
+    align-self: flex-start;
   }
   
   .category-grid {

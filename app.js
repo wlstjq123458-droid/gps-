@@ -27,17 +27,16 @@ const state = {
   radiusCircle: null,
   restaurantMarkers: [],
   isLocationLocked: false,
-  watchId: null,
-  currentVersion: 2                              // 현재 버전 (기본값: 2)
+  watchId: null
 };
 
 // ============================================================
 // 카테고리 메타데이터
 // ============================================================
 const categoryMetadata = {
-  '한식': { emoji: '🇰🇷', color: '#ef4444', icon: 'fa-bowl-rice' },
-  '중식': { emoji: '🇨🇳', color: '#f59e0b', icon: 'fa-bowl-food' },
-  '일식': { emoji: '🇯🇵', color: '#10b981', icon: 'fa-fish' },
+  '한식': { emoji: '🍲', color: '#ef4444', icon: 'fa-bowl-rice', image: 'gukbap_icon.png' },
+  '중식': { emoji: '🍜', color: '#f59e0b', icon: 'fa-bowl-food', image: 'jajangmyeon_icon.png' },
+  '일식': { emoji: '🍣', color: '#10b981', icon: 'fa-fish', image: 'sushi_icon.png' },
   '분식': { emoji: '🍢', color: '#ec4899', icon: 'fa-hotdog' },
   '치킨': { emoji: '🍗', color: '#f97316', icon: 'fa-drumstick-bite' },
   '피자': { emoji: '🍕', color: '#eab308', icon: 'fa-pizza-slice' },
@@ -80,7 +79,8 @@ const DOM = {
   restaurantCardsFeed: document.getElementById('restaurant-cards-feed'),
   
   inputAddress: document.getElementById('input-address'),
-  btnSearchAddress: document.getElementById('btn-search-address')
+  btnSearchAddress: document.getElementById('btn-search-address'),
+  btnHowToUse: document.getElementById('btn-how-to-use')
 };
 
 // 전역 정보창 객체 (하나만 띄우기 위해 유지)
@@ -114,12 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.selectedCategories.add('일식');
     updateCategoryChipsUI();
     
-    // 시작 시 자동 탐색 (버전 2 요구사항)
-    if (state.currentVersion === 2) {
-      loadStaticRestaurants();
-    } else {
-      fetchNearbyRestaurants();
-    }
+    // 시작 시 기준위치 설정 및 실시간 주변 음식점 탐색 실행
+    updateLocationCoords(state.currentCoords.lat, state.currentCoords.lng, false);
   });
 });
 
@@ -254,15 +250,14 @@ function initMap() {
 // 4. 이벤트 리스너 설정
 // ============================================================
 function setupEventListeners() {
-  DOM.btnGetLocation.addEventListener('click', handleGetLocation);
-  DOM.btnLockLocation.addEventListener('click', toggleLocationLock);
-
-  // 버전 토글 버튼 이벤트 등록
-  const btnV1 = document.getElementById('btn-version-1');
-  const btnV2 = document.getElementById('btn-version-2');
-  if (btnV1 && btnV2) {
-    btnV1.addEventListener('click', () => switchVersion(1));
-    btnV2.addEventListener('click', () => switchVersion(2));
+  // 사용법 버튼 클릭 리스너 등록 (재참조 방식을 통해 DOM 파싱 불일치 방지)
+  const btnHowToUse = document.getElementById('btn-how-to-use');
+  if (btnHowToUse) {
+    btnHowToUse.addEventListener('click', () => {
+      alert('더블클릭으로 좌표를 설정해서 음식점을 검색하세요');
+    });
+  } else {
+    console.warn('사용법 버튼(#btn-how-to-use)을 DOM에서 찾을 수 없습니다.');
   }
 
   // 주변 검색 버튼 이벤트 제거
@@ -270,7 +265,7 @@ function setupEventListeners() {
   DOM.inputRadius.addEventListener('input', (e) => {
     const radius = parseInt(e.target.value);
     state.searchRadius = radius;
-    DOM.rangeValueDisplay.textContent = radius >= 1000 ? '1.0km' : `${radius}m`;
+    DOM.rangeValueDisplay.textContent = radius >= 1000 ? `${(radius / 1000).toFixed(1)}km` : `${radius}m`;
     
     if (state.radiusCircle) {
       state.radiusCircle.setRadius(radius);
@@ -414,87 +409,6 @@ function showToast(message, type = 'default', durationMs = 2800) {
 // ============================================================
 // 실시간 위치 고정 토글
 // ============================================================
-function toggleLocationLock() {
-  if (!navigator.geolocation) {
-    showToast('<i class="fa-solid fa-circle-exclamation"></i>&nbsp; 이 기기는 GPS를 지원하지 않습니다.', 'lock', 2500);
-    return;
-  }
-
-  if (state.isLocationLocked) {
-    if (state.watchId !== null) {
-      navigator.geolocation.clearWatch(state.watchId);
-      state.watchId = null;
-    }
-    state.isLocationLocked = false;
-    DOM.btnLockLocation.classList.remove('active');
-    DOM.lockIcon.className = 'fa-solid fa-lock-open';
-    DOM.lockLabel.textContent = '실시간 위치 고정하기';
-    DOM.geoStatusText.className = 'geo-status';
-    DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-lock-open"></i> 위치 고정 해제됨 — 지도를 클릭해 기준 위치를 설정하세요.`;
-    showToast('<i class="fa-solid fa-lock-open"></i>&nbsp; 실시간 위치 고정 해제됨', 'unlock', 2500);
-
-  } else {
-    if (state.selectedCategories.size === 0) {
-      showToast('<i class="fa-solid fa-triangle-exclamation"></i>&nbsp; 먼저 음식 카테고리를 선택해 주세요!', 'lock', 2500);
-      return;
-    }
-
-    state.isLocationLocked = true;
-    DOM.btnLockLocation.classList.add('active');
-    DOM.lockIcon.className = 'fa-solid fa-lock';
-    DOM.lockLabel.textContent = '위치 고정 중 (탭하여 해제)';
-    DOM.geoStatusText.className = 'geo-status loading';
-    DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 실시간 GPS 위치 추적 중...`;
-    showToast('<i class="fa-solid fa-lock"></i>&nbsp; 실시간 GPS 위치 고정 활성화!', 'lock', 2500);
-
-    state.watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        state.hasGeoPermission = true;
-        state.currentCoords.lat = lat;
-        state.currentCoords.lng = lng;
-        DOM.valLat.textContent = lat.toFixed(5);
-        DOM.valLng.textContent = lng.toFixed(5);
-        DOM.coordsDisplay.classList.remove('hidden');
-        DOM.geoStatusText.className = 'geo-status success';
-        DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-circle-check"></i> 실시간 GPS 추적 중 (자동 갱신)`;
-        
-        if (state.map) {
-          const newPos = new kakao.maps.LatLng(lat, lng);
-          state.map.panTo(newPos);
-          if (state.userMarker) state.userMarker.setPosition(newPos);
-          if (state.radiusCircle) {
-            state.radiusCircle.setCenter(newPos);
-            state.radiusCircle.setRadius(state.searchRadius);
-          }
-        }
-        const dist = calculateDistance(state.lastSearchCoords.lat, state.lastSearchCoords.lng, lat, lng);
-        if (dist >= 20 || state.lastSearchCoords.lat === 0) {
-          fetchNearbyRestaurants();
-        }
-      },
-      (err) => {
-        console.warn('watchPosition 오류:', err);
-        if (state.watchId !== null) {
-          navigator.geolocation.clearWatch(state.watchId);
-          state.watchId = null;
-        }
-        state.isLocationLocked = false;
-        DOM.btnLockLocation.classList.remove('active');
-        DOM.lockIcon.className = 'fa-solid fa-lock-open';
-        DOM.lockLabel.textContent = '실시간 위치 고정하기';
-        DOM.geoStatusText.className = 'geo-status error';
-        DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> GPS 사용 불가 — 동서대로 자동 전환`;
-        
-        updateLocationCoords(35.1457, 129.0072, false);
-        showToast('<i class="fa-solid fa-circle-exclamation"></i>&nbsp; GPS 오류로 부산 동서대학교 위치로 설정되었습니다.', 'lock', 3200);
-      },
-      { enableHighAccuracy: false, maximumAge: 5000, timeout: 15000 }
-    );
-  }
-}
-
 // ============================================================
 // 카테고리 칩 UI 업데이트
 // ============================================================
@@ -506,38 +420,8 @@ function updateCategoryChipsUI() {
 }
 
 // ============================================================
-// GPS 위치 획득
+// 탐색 기준 위치 설정 및 오버레이 드로잉
 // ============================================================
-function handleGetLocation() {
-  if (state.selectedCategories.size === 0) {
-    alert('최소 한 개 이상의 음식 종류를 선택해 주세요!');
-    return;
-  }
-
-  DOM.geoStatusText.className = 'geo-status loading';
-  DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> GPS 위치 신호를 잡는 중...`;
-  DOM.btnGetLocation.disabled = true;
-
-  if (!navigator.geolocation) {
-    handleGeoError({ code: 0, message: "Geolocation not supported" });
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    handleGeoSuccess,
-    handleGeoError,
-    { enableHighAccuracy: false, timeout: 8000, maximumAge: 10000 }
-  );
-}
-
-function handleGeoSuccess(position) {
-  state.hasGeoPermission = true;
-  // GPS 좌표 별도 저장 (길찾기 출발지용)
-  state.gpsCoords.lat = position.coords.latitude;
-  state.gpsCoords.lng = position.coords.longitude;
-  updateLocationCoords(position.coords.latitude, position.coords.longitude, true);
-}
-
 function updateLocationCoords(lat, lng, isGPS = false) {
   if (isGPS) {
     state.gpsCoords = { lat, lng };
@@ -545,78 +429,52 @@ function updateLocationCoords(lat, lng, isGPS = false) {
   state.currentCoords.lat = lat;
   state.currentCoords.lng = lng;
 
-  DOM.valLat.textContent = lat.toFixed(5);
-  DOM.valLng.textContent = lng.toFixed(5);
-  DOM.coordsDisplay.classList.remove('hidden');
-  DOM.geoStatusText.className = 'geo-status success';
-  DOM.geoStatusText.innerHTML = isGPS
-    ? `<i class="fa-solid fa-circle-check"></i> GPS 위치 확인 완료`
-    : `<i class="fa-solid fa-map-pin"></i> 위치 설정 완료`;
-  DOM.btnGetLocation.disabled = false;
+  if (DOM.valLat && DOM.valLng) {
+    DOM.valLat.textContent = lat.toFixed(5);
+    DOM.valLng.textContent = lng.toFixed(5);
+  }
 
   if (state.map) {
     const newPos = new kakao.maps.LatLng(lat, lng);
     state.map.panTo(newPos);
 
-    // GPS 좌표 기준으로만 마커와 원이 생기도록 처리
-    if (!state.userMarker) {
-      const userContent = `<div class="custom-user-marker"><div class="pulse-marker" style="border-color: rgba(59, 130, 246, 0.5);"></div><div class="center-marker" style="background-color: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);"></div></div>`;
-      state.userMarker = new kakao.maps.CustomOverlay({
-        position: newPos,
-        content: userContent,
-        xAnchor: 0.5,
-        yAnchor: 0.5
-      });
-      state.userMarker.setMap(state.map);
-    } else {
-      state.userMarker.setPosition(newPos);
+    // 기존 마커 및 원 제거 후 매번 재생성하여 검색 반경 및 마커 갱신 누락 차단
+    if (state.userMarker) {
+      state.userMarker.setMap(null);
+    }
+    if (state.radiusCircle) {
+      state.radiusCircle.setMap(null);
     }
 
-    if (!state.radiusCircle) {
-      state.radiusCircle = new kakao.maps.Circle({
-        center: newPos,
-        radius: state.searchRadius,
-        strokeWeight: 1.5,
-        strokeColor: '#3b82f6',
-        strokeOpacity: 0.7,
-        strokeStyle: 'dash',
-        fillColor: '#3b82f6',
-        fillOpacity: 0.08
-      });
-      state.radiusCircle.setMap(state.map);
-    } else {
-      state.radiusCircle.setCenter(newPos);
-      state.radiusCircle.setRadius(state.searchRadius);
-    }
+    // 기준위치 사용자 마커 생성
+    const userContent = `<div class="custom-user-marker"><div class="pulse-marker" style="border-color: rgba(59, 130, 246, 0.5);"></div><div class="center-marker" style="background-color: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);"></div></div>`;
+    state.userMarker = new kakao.maps.CustomOverlay({
+      position: newPos,
+      content: userContent,
+      xAnchor: 0.5,
+      yAnchor: 0.5
+    });
+    state.userMarker.setMap(state.map);
+
+    // 검색 반경 원 생성 (clickable: false로 반복 더블클릭 가능하게 처리)
+    state.radiusCircle = new kakao.maps.Circle({
+      center: newPos,
+      radius: state.searchRadius,
+      strokeWeight: 1.5,
+      strokeColor: '#3b82f6',
+      strokeOpacity: 0.7,
+      strokeStyle: 'dash',
+      fillColor: '#3b82f6',
+      fillOpacity: 0.08,
+      clickable: false
+    });
+    state.radiusCircle.setMap(state.map);
     
     openUserMarkerInfoWindow(isGPS);
   }
 
   // 위치가 변경되면 탐색
-  if (state.currentVersion === 1) {
-    fetchNearbyRestaurants();
-  } else {
-    recalculateStaticDistances();
-  }
-}
-
-function handleGeoError(err) {
-  console.warn(`Geolocation Error (${err.code}): ${err.message}`);
-  
-  let errorReason = '';
-  switch (err.code) {
-    case 1: errorReason = '위치 권한이 거부되었습니다.'; break;
-    case 2: errorReason = 'GPS 신호를 감지할 수 없습니다.'; break;
-    case 3: errorReason = '위치 탐색 시간이 초과되었습니다.'; break;
-    default: errorReason = '위치 탐색 오류가 발생했습니다.'; break;
-  }
-  
-  showToast(`<i class="fa-solid fa-circle-exclamation"></i>&nbsp; ${errorReason}<br>지도를 더블 클릭하여 수동으로 탐색 기준 위치를 지정하세요.`, 'lock', 3500);
-
-  state.hasGeoPermission = false;
-  DOM.btnGetLocation.disabled = false;
-  DOM.geoStatusText.className = 'geo-status error';
-  DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> GPS 사용 불가 — 수동 위치 지정 필요`;
+  fetchNearbyRestaurants();
 }
 
 // ============================================================
@@ -1013,7 +871,11 @@ function updateMapMarkers() {
     // 커스텀 마커 HTML 구성 (그림/이모지 표시)
     const markerContent = document.createElement('div');
     markerContent.className = 'custom-restaurant-marker';
-    markerContent.innerHTML = `<div class="restaurant-pin" style="background-color: ${meta.color}; border-color: #fff; display: flex; justify-content: center; align-items: center; font-size: 1.1rem; width: 36px; height: 36px; border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"><span style="margin-top:2px;">${meta.emoji}</span></div>`;
+    if (meta.image) {
+      markerContent.innerHTML = `<div class="restaurant-pin image-pin" style="background-color: ${meta.color}; border-color: #fff; display: flex; justify-content: center; align-items: center; width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.15); overflow: hidden;"><img src="${meta.image}" style="width: 100%; height: 100%; object-fit: cover;" alt="${restaurant.category}"></div>`;
+    } else {
+      markerContent.innerHTML = `<div class="restaurant-pin" style="background-color: ${meta.color}; border-color: #fff; display: flex; justify-content: center; align-items: center; font-size: 1.1rem; width: 36px; height: 36px; border-radius: 50%; box-shadow: 0 4px 6px rgba(0,0,0,0.1);"><span style="margin-top:2px;">${meta.emoji}</span></div>`;
+    }
     
     const marker = new kakao.maps.CustomOverlay({
       position: markerPosition,
@@ -1252,105 +1114,4 @@ function toggleFavoriteRestaurant(restaurant) {
   renderRestaurantList();
 }
 
-// ============================================================
-// 추가된 헬퍼 함수: 버전 토글 & 로컬 static 맛집 데이터 로드
-// ============================================================
-async function loadStaticRestaurants() {
-  showLoading(true);
-  try {
-    const response = await fetch('restaurants_static.json');
-    const data = await response.json();
-    
-    state.restaurants = data.map(item => {
-      let distance = 0;
-      if (state.gpsCoords) {
-        distance = Math.round(calculateDistance(state.gpsCoords.lat, state.gpsCoords.lng, item.lat, item.lng));
-      }
-      return {
-        id: item.id,
-        name: item.name,
-        category: item.category,
-        lat: item.lat,
-        lng: item.lng,
-        distance: distance,
-        rating: item.rating || parseFloat((4.0 + Math.random() * 1.0).toFixed(1)),
-        reviews: item.reviews || Math.floor(Math.random() * 180) + 6,
-        telephone: item.telephone || '정보 없음',
-        address: item.address || '주소 정보 없음',
-        source: 'static'
-      };
-    });
-    
-    postFetchProcess();
-  } catch (error) {
-    console.error('Failed to load static restaurants:', error);
-    showToast('⚠️ 로컬 맛집 데이터를 불러오지 못했습니다.', 'error');
-  } finally {
-    showLoading(false);
-  }
-}
 
-function switchVersion(version) {
-  if (state.currentVersion === version) return;
-  state.currentVersion = version;
-
-  const btnV1 = document.getElementById('btn-version-1');
-  const btnV2 = document.getElementById('btn-version-2');
-  
-  if (btnV1 && btnV2) {
-    if (version === 1) {
-      btnV1.classList.add('active');
-      btnV2.classList.remove('active');
-      showToast('<i class="fa-solid fa-location-crosshairs"></i>&nbsp; 버전 1 (실시간 GPS 탐색) 활성화!', 'success');
-    } else {
-      btnV1.classList.remove('active');
-      btnV2.classList.add('active');
-      showToast('<i class="fa-solid fa-map-location-dot"></i>&nbsp; 버전 2 (주례·냉정 맛집 리스트) 활성화!', 'success');
-    }
-  }
-
-  // 기존 음식점 마커 지우기
-  state.restaurantMarkers.forEach(marker => marker.setMap(null));
-  state.restaurantMarkers = [];
-
-  if (activeInfoWindow) {
-    activeInfoWindow.close();
-  }
-
-  if (version === 2) {
-    loadStaticRestaurants();
-  } else {
-    // 버전 1: 실시간 GPS 탐색
-    if (state.gpsCoords) {
-      // GPS 좌표가 있으면 즉시 탐색
-      fetchNearbyRestaurants();
-    } else {
-      // GPS 좌표가 없으면 리스트 비우고 GPS 켜달라는 안내
-      state.restaurants = [];
-      renderRestaurantList();
-      updateMapMarkers();
-      showToast('📍 [현재 위치 탐색하기] 버튼을 눌러 GPS 위치를 설정해 주세요.', 'lock', 3500);
-      
-      // GPS 서클 및 마커도 제거 (GPS 기준 원으로만 움직여야 하므로)
-      if (state.userMarker) {
-        state.userMarker.setMap(null);
-        state.userMarker = null;
-      }
-      if (state.radiusCircle) {
-        state.radiusCircle.setMap(null);
-        state.radiusCircle = null;
-      }
-      
-      DOM.geoStatusText.className = 'geo-status';
-      DOM.geoStatusText.innerHTML = `<i class="fa-solid fa-location-dot"></i> GPS 위치를 확인해 주세요.`;
-    }
-  }
-}
-
-function recalculateStaticDistances() {
-  if (!state.gpsCoords) return;
-  state.restaurants.forEach(r => {
-    r.distance = Math.round(calculateDistance(state.gpsCoords.lat, state.gpsCoords.lng, r.lat, r.lng));
-  });
-  postFetchProcess();
-}
