@@ -544,9 +544,11 @@ async function fetchNearbyRestaurants() {
     // 주소 디스플레이
     const locationName = await getRegionNameFromCoords(lat, lng);
     const addressDetail  = await getAddressFromCoords(lat, lng);
-    DOM.geoStatusText.className = 'geo-status success';
-    DOM.geoStatusText.innerHTML =
-      `<i class="fa-solid fa-circle-check"></i> ${addressDetail.split(' ').slice(0, 3).join(' ')} 탐색 완료`;
+    if (DOM.geoStatusText) {
+      DOM.geoStatusText.className = 'geo-status success';
+      DOM.geoStatusText.innerHTML =
+        `<i class="fa-solid fa-circle-check"></i> ${addressDetail.split(' ').slice(0, 3).join(' ')} 탐색 완료`;
+    }
     showToast(
       `<i class="fa-solid fa-earth-asia"></i>&nbsp; ${locationName} 주변 맛집 수집 중...`,
       'success', 2500
