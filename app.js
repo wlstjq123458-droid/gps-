@@ -517,7 +517,7 @@ function searchPlacesPromise(keyword, lat, lng, radius) {
     const options = {
       location: new kakao.maps.LatLng(lat, lng),
       radius: radius,
-      sort: kakao.maps.services.SortBy.DISTANCE,
+      sort: kakao.maps.services.SortBy.ACCURACY, // ⭕ 정확도순으로 검색하여 반경 전체에서 검색결과 수집
       size: 15
     };
     
@@ -561,7 +561,7 @@ async function fetchNearbyRestaurants() {
     // 단일 Places 인스턴스 재사용
     const ps = new kakao.maps.services.Places();
     const location = new kakao.maps.LatLng(lat, lng);
-    const baseOpts = { location, radius, sort: kakao.maps.services.SortBy.DISTANCE, size: 15 };
+    const baseOpts = { location, radius, sort: kakao.maps.services.SortBy.ACCURACY, size: 15 }; // ⭕ 정확도순으로 변경
 
     // ① FD6 카테고리 코드 검색 (반경 내 전체 음식점)
     const fd6Docs = await new Promise(resolve => {
@@ -813,7 +813,7 @@ function renderRestaurantList() {
       e.stopPropagation();
       const phone = e.currentTarget.getAttribute('data-phone');
       if (phone && phone !== '정보 없음' && phone !== '정보없음') {
-        window.location.href = `tel:${phone.replace(/-/g, '')}`;
+        alert(`'${restaurant.name}'의 전화번호: ${phone}`);
       } else {
         alert(`[안내] '${restaurant.name}' 매장 전화번호 정보가 없습니다.`);
       }
