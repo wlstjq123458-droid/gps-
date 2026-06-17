@@ -272,6 +272,10 @@ function setupEventListeners() {
     }
   });
 
+  DOM.inputRadius.addEventListener('change', () => {
+    fetchNearbyRestaurants();
+  });
+
   DOM.categoryChips.forEach(chip => {
     chip.addEventListener('click', () => {
       const category = chip.getAttribute('data-category');
