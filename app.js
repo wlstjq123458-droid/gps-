@@ -796,6 +796,9 @@ function renderRestaurantList() {
         <button class="card-btn btn-blog" data-url="${blogSearchUrl}">
           <i class="fa-solid fa-blog"></i> 블로그
         </button>
+        <button class="card-btn btn-review">
+          <i class="fa-solid fa-comments"></i> 리뷰
+        </button>
       </div>
     `;
     
@@ -850,6 +853,11 @@ function renderRestaurantList() {
       const url = e.currentTarget.getAttribute('data-url');
       window.open(url, '_blank');
       showToast('<i class="fa-solid fa-blog"></i>&nbsp; 네이버 블로그 검색 결과를 엽니다', 'success', 2000);
+    });
+
+    card.querySelector('.btn-review').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openReviewModal(restaurant);
     });
     
     DOM.restaurantCardsFeed.appendChild(card);

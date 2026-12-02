@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const files = ['index.html', 'style.css', 'app.js', 'gukbap_icon.png', 'jajangmyeon_icon.png', 'sushi_icon.png'];
+const files = ['index.html', 'style.css', 'app.js', 'reviews.js','gukbap_icon.png', 'jajangmyeon_icon.png', 'sushi_icon.png'];
 const destDir = path.join(__dirname, 'www');
 
 if (!fs.existsSync(destDir)) {

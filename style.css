@@ -1746,4 +1746,125 @@ body.naver-mode .restaurant-card.highlight {
   margin-top: -4px;
 }
 
+/* ==========================================
+   리뷰 버튼 & 리뷰 모달
+   ========================================== */
+.btn-review:hover {
+  background: var(--accent-color);
+  color: #fff;
+  border-color: var(--accent-color);
+}
+.review-modal-content {
+  max-width: 480px;
+  max-height: 85vh;
+  background: #ffffff;
+}
+.review-modal-body {
+  overflow-y: auto;
+  min-height: 120px;
+  scrollbar-width: thin;
+}
+.review-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0;
+}
+.modal-body p.review-empty {
+  text-align: center;
+  padding: 24px 8px;
+}
+.review-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.review-summary-score {
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.review-summary-count {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.review-stars {
+  color: var(--accent-color);
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+}
+.review-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.review-item {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: rgba(15, 23, 42, 0.02);
+}
+.review-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.review-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.review-avatar-blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+.review-author-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.review-author {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.review-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.modal-body p.review-text {
+  color: var(--text-main);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: break-word;
+}
+.modal-body p.review-source {
+  font-size: 0.72rem;
+  text-align: right;
+}
+.review-source a,
+.review-kakao-link {
+  color: var(--border-focus);
+  text-decoration: none;
+}
+.review-kakao-link {
+  font-size: 0.8rem;
+  text-align: center;
+}
+.review-kakao-link:hover,
+.review-source a:hover {
+  text-decoration: underline;
+}
+
 
